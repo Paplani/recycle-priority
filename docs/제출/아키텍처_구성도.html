@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>아키텍처 구성도 · 재활용 수거함 수거 우선순위</title>
+<!--
+  아키텍처_구성도.png의 원본. 브라우저로 열면 같은 그림이 보인다.
+  PNG 만들기(창 1800x2160, 배율 2): <headless Chrome> --headless --hide-scrollbars --window-size=1800,2160
+    --force-device-scale-factor=2 --screenshot=아키텍처_구성도.png file://<이 파일의 절대 경로>
+  내용의 근거는 같은 폴더의 아키텍처_구성도.md에 있다.
+-->
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: #fff; }
+  body {
+    font-family: "Apple SD Gothic Neo", "AppleGothic", "Noto Sans KR", sans-serif;
+    color: #1f2328;
+    -webkit-font-smoothing: antialiased;
+  }
+  #canvas { position: relative; width: 1800px; height: 2160px; overflow: hidden; }
+  .abs { position: absolute; }
+  .frame { border: 2px solid #c9ced6; border-radius: 14px; background: #fbfbfc; }
+  h1 { margin: 0; font-size: 30px; font-weight: 800; letter-spacing: -0.3px; }
+  .sub { font-size: 16px; color: #4b5563; }
+  .sec { font-size: 22px; font-weight: 800; }
+  .sec small { font-size: 15px; font-weight: 500; color: #4b5563; margin-left: 10px; }
+  .box {
+    border: 2px solid; border-radius: 10px; padding: 10px 14px; z-index: 1;
+    font-size: 14.5px; line-height: 1.45;
+  }
+  .box b.t { display: block; font-size: 17px; font-weight: 800; margin-bottom: 4px; }
+  .box p { margin: 0; }
+  .box .m { font-family: Menlo, "Apple SD Gothic Neo", monospace; font-size: 13px; }
+  .box .dim { color: #4b5563; }
+  .blue   { background: #eaf1fe; border-color: #3b6fd8; }
+  .green  { background: #e7f5ec; border-color: #2e8b57; }
+  .orange { background: #fff2e2; border-color: #d9822b; }
+  .gray   { background: #eef0f3; border-color: #5f6b7a; }
+  .purple { background: #f3edfc; border-color: #7b4fc9; }
+  .yellow { background: #fff9dc; border-color: #b8961e; }
+  .note   { background: #ffffff; border-color: #9aa3ae; border-style: dashed; }
+  .dashed { border-style: dashed; }
+  .lab { font-size: 14px; color: #1f2328; z-index: 3; white-space: nowrap; }
+  .lab .m { font-family: Menlo, monospace; font-size: 12.5px; }
+  .chip { display: inline-block; width: 16px; height: 16px; border: 2px solid; border-radius: 4px; vertical-align: -3px; margin: 0 5px 0 14px; }
+  .legend { font-size: 14.5px; color: #1f2328; }
+  svg { position: absolute; left: 0; top: 0; z-index: 2; pointer-events: none; }
+</style>
+</head>
+<body>
+<div id="canvas">
+
+  <!-- 제목 -->
+  <div class="abs" style="left:50px; top:24px;"><h1>아키텍처 구성도 · 재활용 수거함 수거 우선순위</h1></div>
+  <div class="abs sub" style="left:52px; top:68px;">2026-12-05 · 기준 커밋 6610d89 · SYNCBOX만 외부 웹 서비스이고, 나머지는 모두 한 컴퓨터(localhost)에서 돎</div>
+
+  <!-- ① 실행 구성 -->
+  <div class="abs frame" style="left:20px; top:104px; width:1760px; height:806px;"></div>
+  <div class="abs sec" style="left:44px; top:118px;">① 실행 구성<small>무엇이 어디에 어떻게 연결되나 (화살표 번호는 연결 순서)</small></div>
+
+  <div class="abs box blue" style="left:50px; top:170px; width:380px; height:430px;">
+    <b class="t">브라우저</b>
+    <p>주소창에 <span class="m">http://localhost:5173</span></p>
+    <p>React 화면 코드가 브라우저 안에서 돎</p>
+    <p>API 기본 주소 <span class="m">http://localhost:8000</span></p>
+    <p style="margin-top:8px">로그인 쿠키 <span class="m">session_token</span>을 보관함<br><span class="dim">(HttpOnly라서 화면 코드는 읽지 못함)</span></p>
+    <p style="margin-top:8px">CSRF 토큰은 로그인 뒤 <span class="m">GET /api/auth/csrf</span>로 받아 메모리에만 둠</p>
+    <p style="margin-top:8px">두 주소 모두 <b>localhost</b>로 엶<br><span class="dim">(서버는 출처 http://localhost:5173만 받음)</span></p>
+  </div>
+
+  <div class="abs box blue" style="left:660px; top:170px; width:480px; height:170px;">
+    <b class="t">React 화면 · Vite 개발 서버</b>
+    <p><span class="m">http://localhost:5173</span> · 작업 폴더 <span class="m">frontend/</span> · Node 24</p>
+    <p class="m">npm run dev -- --host localhost --port 5173 --strictPort</p>
+    <p class="dim">React 19 · React Router · TanStack Query · Recharts(차트)</p>
+    <p class="dim">화면 파일(HTML·JS)만 주고, 자료는 브라우저가 FastAPI에서 직접 받음</p>
+  </div>
+
+  <div class="abs box green" style="left:660px; top:420px; width:480px; height:330px;">
+    <b class="t">FastAPI 서버 · uvicorn</b>
+    <p><span class="m">http://localhost:8000</span> · 작업 폴더 <span class="m">backend/</span> · 시작점 <span class="m">main.py</span></p>
+    <p>Python 3.12 · 주소는 모두 <span class="m">/api/…</span> · 설명서 <span class="m">/docs</span></p>
+    <p>서버 확인 <span class="m">GET /api/health</span></p>
+    <p>층: api(입력·권한) → services(업무 규칙) → models(DB 표)</p>
+    <p style="margin-top:6px">CORS: 출처 <span class="m">FRONTEND_ORIGIN</span> 하나, credentials 허용,<br>헤더 <span class="m">Content-Type</span> · <span class="m">X-CSRF-Token</span></p>
+    <p>쿠키: HttpOnly · SameSite=Lax · Path=/api · 8시간</p>
+    <p>요청 순서: 로그인(401) → CSRF(403) → 권한(403) → 입력(400)</p>
+    <p>가입·로그인은 Origin을 확인함(403)</p>
+  </div>
+
+  <div class="abs box gray" style="left:1370px; top:170px; width:380px; height:190px;">
+    <b class="t">서버 명령 · 터미널 (backend/에서)</b>
+    <p class="m">python -m alembic upgrade head</p>
+    <p class="dim" style="margin-bottom:4px">DB 표 23개와 처음 메뉴·권한을 만듦</p>
+    <p class="m">python -m app.cli &lt;명령&gt;</p>
+    <p>init-superadmin · create-test-accounts<br>load-raw · reload-raw · cleanup<br><span class="dim">최고관리자 명령 5개</span></p>
+  </div>
+
+  <div class="abs box orange" style="left:1370px; top:420px; width:380px; height:330px;">
+    <b class="t">MariaDB 11.8 · Docker 컨테이너</b>
+    <p>컨테이너 <span class="m">recycle-mariadb</span> (compose.yaml)</p>
+    <p><span class="m">127.0.0.1:${DB_PORT}</span> <span class="dim">(이 컴퓨터에서만)</span></p>
+    <p>앱 DB <span class="m">${DB_NAME}</span></p>
+    <p>시험 DB <span class="m">${TEST_DB_NAME}</span> · 앱 계정 <span class="m">${DB_USER}</span></p>
+    <p>볼륨 <span class="m">recycle-mariadb-data</span></p>
+    <p>글자 utf8mb4_bin · 시간대 +09:00</p>
+    <p style="margin-top:6px">표 23개: 회원·로그인 4 · 메뉴·권한 4 ·<br>전처리 결과 6 · 원본 5 · 점검·대기·조회 조건 4</p>
+  </div>
+
+  <div class="abs box yellow" style="left:50px; top:650px; width:380px; height:240px;">
+    <b class="t">.env 설정 · 저장소 맨 위</b>
+    <p>사용자만 씀 · Git과 제출에서 뺌 · 값은 적지 않음</p>
+    <p>처음 한 번 <span class="m">bash scripts/make_env.sh</span></p>
+    <p class="m" style="margin-top:4px; line-height:1.5">DB_HOST · DB_PORT · DB_NAME · DB_USER · DB_PASSWORD · DB_ROOT_PASSWORD · TEST_DB_NAME · FRONTEND_ORIGIN · COOKIE_SECURE · (선택) RESULT_STORAGE_DIR</p>
+    <p style="margin-top:4px">읽는 곳: compose.yaml · FastAPI · app.cli · alembic</p>
+  </div>
+
+  <div class="abs box green" style="left:660px; top:800px; width:230px; height:90px;">
+    <b class="t">올린 Excel 임시 폴더</b>
+    <p class="m">backend/storage/results</p>
+  </div>
+  <div class="abs box green" style="left:910px; top:800px; width:230px; height:90px;">
+    <b class="t">서버 기록</b>
+    <p class="m">backend/logs/app.log</p>
+  </div>
+
+  <!-- ① 화살표 글 -->
+  <div class="abs lab" style="left:452px; top:226px;"><b>① 화면 파일 받기</b></div>
+  <div class="abs lab" style="left:470px; top:266px;">HTML · JS</div>
+  <div class="abs lab" style="left:446px; top:466px;"><b>② API 요청 · 응답(JSON)</b></div>
+  <div class="abs lab" style="left:446px; top:532px;"><span class="m">credentials: include</span></div>
+  <div class="abs lab" style="left:446px; top:554px;">쿠키 <span class="m">session_token</span></div>
+  <div class="abs lab" style="left:446px; top:576px;">헤더 <span class="m">X-CSRF-Token</span></div>
+  <div class="abs lab" style="left:1160px; top:532px;"><b>③ SQL</b></div>
+  <div class="abs lab" style="left:1160px; top:598px;">SQLAlchemy · PyMySQL</div>
+  <div class="abs lab" style="left:1160px; top:620px;"><span class="m">DB_HOST:DB_PORT</span></div>
+  <div class="abs lab" style="left:1395px; top:378px;"><b>④ 같은 .env로 직접 연결</b></div>
+
+  <!-- ② 데이터 흐름 -->
+  <div class="abs frame" style="left:20px; top:934px; width:1760px; height:1206px;"></div>
+  <div class="abs sec" style="left:44px; top:948px;">② 데이터 흐름 · SYNCBOX에서 웹앱으로<small>①~⑪ 순서로 진행 · 가~라는 원본 CSV를 DB에 넣는 별도 길</small></div>
+  <div class="abs legend" style="left:30px; top:986px;">
+    <span class="chip purple"></span>SYNCBOX (외부 웹 서비스)
+    <span class="chip yellow"></span>파일 (이 컴퓨터)
+    <span class="chip blue"></span>브라우저 화면
+    <span class="chip green"></span>FastAPI
+    <span class="chip orange"></span>MariaDB
+    <span class="chip gray"></span>서버 명령
+    <span class="chip note" style="border-style:dashed"></span>확인용·참고
+  </div>
+
+  <!-- 줄 A -->
+  <div class="abs box yellow" style="left:50px; top:1030px; width:300px; height:230px;">
+    <b class="t">① 샘플 CSV · 제공 자료</b>
+    <p class="m">data/재활용_수거_우선순위/샘플 CSV/</p>
+    <p>master.csv · 120줄</p>
+    <p>measurements.csv · 50,000줄</p>
+    <p>collections.csv · 5,000줄</p>
+    <p>갱신 2개 · 1줄씩</p>
+    <p class="m">measurements_update.csv<br>collections_update.csv</p>
+  </div>
+  <div class="abs box purple" style="left:400px; top:1030px; width:300px; height:230px;">
+    <b class="t">② LIBRARY에 등록</b>
+    <p>원본 CSV 3개 + 갱신 CSV 2개</p>
+    <p>ID는 글자로 지정</p>
+    <p style="margin-top:6px">갱신 11/30용 합본 자료 2개:<br>도우미 PROJECT에서 원본에 갱신을 행 병합해 게시</p>
+    <p class="dim">(측정 50,001줄 · 수거 5,001줄)</p>
+    <p class="dim">원본 자료는 덮어쓰지 않음</p>
+  </div>
+  <div class="abs box purple" style="left:750px; top:1030px; width:300px; height:230px;">
+    <b class="t">③ PROJECT · 전처리·조인·집계</b>
+    <p>기간마다 1개: 11/28 · 11/29 · 11/30 · 11/30 갱신</p>
+    <p>정제: 측정 중복 제거, 같은 시각은 큰 값 하나</p>
+    <p>기준 목록(master) 조인</p>
+    <p>최신 상태: 마지막 수거 뒤 최신 측정</p>
+    <p>시간대: 수거함 × 시간 집계 (0건 줄 포함)</p>
+    <p class="dim">11/30 갱신은 합본 자료와 조인</p>
+  </div>
+  <div class="abs box purple" style="left:1100px; top:1030px; width:300px; height:230px;">
+    <b class="t">④ 출력 Pin 2개 · 게시</b>
+    <p class="m">bin_latest</p>
+    <p>120줄 · 12칸 · 수거함마다 최신 상태<br><span class="dim">(초과 · 정상 · 미확인)</span></p>
+    <p class="m" style="margin-top:4px">bin_hourly</p>
+    <p>1,440줄 · 10칸 · 수거함 120 × 0~11시</p>
+    <p class="dim">기간: 그날 00:00 ~ 12:00</p>
+  </div>
+  <div class="abs box purple dashed" style="left:1450px; top:1030px; width:300px; height:230px;">
+    <b class="t">SYNCBOX REPORT · 확인용</b>
+    <p>갱신 11/30 결과 자료 2개를 연결</p>
+    <p>현재 초과 수거함 수 · 초과 관측률</p>
+    <p>구역별 초과 건수 · 시간대별 적재율</p>
+    <p>필터: 기간(11/30) · 구역(PZ001)</p>
+    <p class="dim" style="margin-top:6px">SYNCBOX 안에서만 봄<br>(웹앱으로 보내지 않음)</p>
+  </div>
+
+  <!-- 줄 B (오른쪽에서 왼쪽으로) -->
+  <div class="abs box yellow" style="left:1100px; top:1340px; width:300px; height:190px;">
+    <b class="t">⑤ CSV 내려받기</b>
+    <p>UTF-8 · 머리글 포함 · 따옴표 켬 · BOM 끔</p>
+    <p class="m">docs/syncbox/&lt;기간&gt;/</p>
+    <p>bin_latest.csv · bin_hourly.csv</p>
+    <p class="dim">기간 폴더 4개 (11/28 · 11/29 · 11/30 · 11/30갱신)</p>
+    <p>제출용: <span class="m">2026-11-30갱신</span></p>
+  </div>
+  <div class="abs box yellow" style="left:750px; top:1340px; width:300px; height:190px;">
+    <b class="t">⑥ 결과 Excel 만들기 · Numbers</b>
+    <p>CSV를 Numbers로 열어 .xlsx로 저장</p>
+    <p>시트 이름 <span class="m">result</span> · 첫 줄 헤더 · ID는 글자</p>
+    <p>같은 폴더에 <span class="m">bin_latest.xlsx</span> · <span class="m">bin_hourly.xlsx</span></p>
+    <p class="dim">프로그램으로 만들지 않음 (Q-49)</p>
+  </div>
+  <div class="abs box blue" style="left:400px; top:1340px; width:300px; height:190px;">
+    <b class="t">⑦ 전처리 결과 관리 · 올리기</b>
+    <p><span class="m">/admin/results</span> · 결과 반영 권한이 있는 관리자(처음에는 최고관리자)</p>
+    <p>같은 기간의 두 파일을 한 묶음에 담음</p>
+    <p>파일마다 결과 종류 · 출력 Pin · Excel을 고름</p>
+    <p class="m">POST …/bundles/{id}/files</p>
+  </div>
+
+  <!-- 줄 C -->
+  <div class="abs box note" style="left:50px; top:1610px; width:300px; height:230px;">
+    <b class="t">알아 둘 것</b>
+    <p>· 결과를 올리기 전에 원본(가~다)을 먼저 넣음. 없으면 409 <span class="m">MASTER_EMPTY</span></p>
+    <p style="margin-top:4px">· 두 길은 따로: 원본을 다시 넣어도 대시보드 숫자는 그대로</p>
+    <p style="margin-top:4px">· 11/30 갱신은 11/30과 같은 기간이라, 반영하면 그 기간만 바뀜</p>
+  </div>
+  <div class="abs box green" style="left:400px; top:1610px; width:300px; height:230px;">
+    <b class="t">⑧ 검사 · FastAPI</b>
+    <p class="dim">올린 파일은 임시 폴더에 둠</p>
+    <p>확장자 → 10MB → 읽히는지 → 10,000줄 → Pin → <span class="m">result</span> 시트·헤더 → 기간(12시간) → 원본 수거함 있음 → 줄마다 값·키</p>
+    <p>두 파일이 모이면 기간이 같은지, 같은 수거함의 이름·구역이 같은지</p>
+    <p class="dim">오류면 반영 단추가 꺼지고 지금 결과는 그대로</p>
+  </div>
+  <div class="abs box green" style="left:750px; top:1610px; width:300px; height:230px;">
+    <b class="t">⑨ 반영 · 한 트랜잭션</b>
+    <p class="m">POST …/bundles/{id}/apply</p>
+    <p>그 기간을 잠그고 두 파일을 다시 검사</p>
+    <p>모두 같으면 줄은 그대로 (이미 반영됨)</p>
+    <p>다르면 그 기간의 줄만 지우고 새로 넣음</p>
+    <p class="dim">다른 기간은 그대로 · 끝난 뒤 이전 Excel 지움</p>
+  </div>
+  <div class="abs box orange" style="left:1100px; top:1610px; width:300px; height:230px;">
+    <b class="t">⑩ MariaDB 결과 표</b>
+    <p class="m">bin_latest_rows<br>bin_hourly_rows</p>
+    <p><span class="m">active_periods</span>: 기간마다 지금 쓰는 묶음</p>
+    <p class="m">result_bundles · result_files</p>
+    <p><span class="m">result_file_errors</span> <span class="dim">(오류 줄 CSV)</span></p>
+  </div>
+  <div class="abs box blue" style="left:1450px; top:1610px; width:300px; height:230px;">
+    <b class="t">⑪ 대시보드 · 목록 · 상세</b>
+    <p class="m">/dashboard · /compare · /bins<br>/bins/:id · /zones/:id</p>
+    <p class="m" style="margin-top:4px">GET /api/dashboard · /api/bins<br>GET /api/zones/{id}</p>
+    <p style="margin-top:4px">올린 Excel의 결과만 읽음</p>
+    <p class="dim">1분마다 새로 불러옴</p>
+  </div>
+
+  <!-- 줄 D: 원본 -->
+  <div class="abs box yellow" style="left:50px; top:1920px; width:300px; height:190px;">
+    <b class="t">가. 샘플 CSV 3개</b>
+    <p class="dim">①과 같은 파일</p>
+    <p class="m">master.csv<br>measurements.csv<br>collections.csv</p>
+    <p class="dim">갱신 CSV 2개는 DB에 넣지 않음 (Q-81)</p>
+  </div>
+  <div class="abs box gray" style="left:400px; top:1920px; width:300px; height:190px;">
+    <b class="t">나. 서버 명령 load-raw</b>
+    <p class="m">python -m app.cli load-raw<br>"../data/재활용_수거_우선순위/샘플 CSV"</p>
+    <p style="margin-top:4px">다시 넣기: <span class="m">reload-raw</span><br><span class="dim">(처음 넣은 날은 그대로)</span></p>
+  </div>
+  <div class="abs box orange" style="left:750px; top:1920px; width:300px; height:190px;">
+    <b class="t">다. MariaDB 원본 표 5개</b>
+    <p class="m">raw_files · raw_bins<br>raw_bin_measurements<br>raw_bin_collections</p>
+    <p><span class="m">raw_load_errors</span> <span class="dim">(잘못된 줄과 이유)</span></p>
+  </div>
+  <div class="abs box blue" style="left:1100px; top:1920px; width:300px; height:190px;">
+    <b class="t">라. 별도 데이터 관리</b>
+    <p><span class="m">/admin/raw</span> · 파일 탭 3개</p>
+    <p class="m">GET /api/admin/raw/bins<br>…/measurements · …/collections</p>
+    <p class="dim">조건으로 찾기 · 대시보드 숫자와는 따로</p>
+  </div>
+
+  <!-- ② 화살표 글 -->
+  <div class="abs lab" style="left:1262px; top:1288px;">게시 → 결과 자료 → 내려받기</div>
+  <div class="abs lab" style="left:562px; top:1558px;">올리기</div>
+  <div class="abs lab" style="left:912px; top:1868px;"><span class="m">raw_bins</span>로 등록된 수거함인지 확인 (⑧ 검사·⑨ 반영)</div>
+
+  <svg width="1800" height="2160" viewBox="0 0 1800 2160" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="#374151"/>
+      </marker>
+      <marker id="ahp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="#7b4fc9"/>
+      </marker>
+      <marker id="aho" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="#d9822b"/>
+      </marker>
+    </defs>
+    <g stroke="#374151" stroke-width="2.5" fill="none">
+      <!-- ① 실행 구성 -->
+      <line x1="432" y1="255" x2="656" y2="255" marker-end="url(#ah)"/>
+      <line x1="434" y1="510" x2="656" y2="510" marker-start="url(#ah)" marker-end="url(#ah)"/>
+      <line x1="1144" y1="575" x2="1366" y2="575" marker-start="url(#ah)" marker-end="url(#ah)"/>
+      <line x1="1385" y1="362" x2="1385" y2="416" marker-end="url(#ah)"/>
+      <line x1="775" y1="752" x2="775" y2="796" marker-end="url(#ah)"/>
+      <line x1="1025" y1="752" x2="1025" y2="796" marker-end="url(#ah)"/>
+      <!-- ② 데이터 흐름 -->
+      <line x1="352" y1="1145" x2="396" y2="1145" marker-end="url(#ah)"/>
+      <line x1="702" y1="1145" x2="746" y2="1145" marker-end="url(#ah)"/>
+      <line x1="1052" y1="1145" x2="1096" y2="1145" marker-end="url(#ah)"/>
+      <line x1="1250" y1="1262" x2="1250" y2="1336" marker-end="url(#ah)"/>
+      <line x1="1098" y1="1435" x2="1054" y2="1435" marker-end="url(#ah)"/>
+      <line x1="748" y1="1435" x2="704" y2="1435" marker-end="url(#ah)"/>
+      <line x1="550" y1="1532" x2="550" y2="1606" marker-end="url(#ah)"/>
+      <line x1="702" y1="1725" x2="746" y2="1725" marker-end="url(#ah)"/>
+      <line x1="1052" y1="1725" x2="1096" y2="1725" marker-end="url(#ah)"/>
+      <line x1="1402" y1="1725" x2="1446" y2="1725" marker-end="url(#ah)"/>
+      <line x1="352" y1="2015" x2="396" y2="2015" marker-end="url(#ah)"/>
+      <line x1="702" y1="2015" x2="746" y2="2015" marker-end="url(#ah)"/>
+      <line x1="1052" y1="2015" x2="1096" y2="2015" marker-end="url(#ah)"/>
+    </g>
+    <!-- 확인용(점선) -->
+    <line x1="1402" y1="1145" x2="1446" y2="1145" stroke="#7b4fc9" stroke-width="2.5" stroke-dasharray="7 5" marker-end="url(#ahp)"/>
+    <line x1="900" y1="1918" x2="900" y2="1844" stroke="#d9822b" stroke-width="2.5" stroke-dasharray="7 5" marker-end="url(#aho)"/>
+  </svg>
+</div>
+</body>
+</html>

@@ -1,0 +1,38 @@
+# MariaDB만 켠다. 서버와 화면은 터미널에서 따로 켠다.
+# 값은 .env에서 읽는다. .env가 없으면 먼저: bash scripts/make_env.sh
+name: recycle-priority
+
+services:
+  mariadb:
+    image: mariadb:11.8
+    container_name: recycle-mariadb
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_bin
+      - --default-time-zone=+09:00
+      - --innodb-snapshot-isolation=OFF
+    environment:
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?먼저 bash scripts/make_env.sh 를 실행하세요}
+      # root는 컨테이너 안에서만 로그인할 수 있다
+      MARIADB_ROOT_HOST: localhost
+      MARIADB_DATABASE: ${DB_NAME:?.env에 DB_NAME이 없습니다}
+      MARIADB_USER: ${DB_USER:?.env에 DB_USER가 없습니다}
+      MARIADB_PASSWORD: ${DB_PASSWORD:?먼저 bash scripts/make_env.sh 를 실행하세요}
+      TEST_DB_NAME: ${TEST_DB_NAME:?.env에 TEST_DB_NAME이 없습니다}
+    ports:
+      # 이 컴퓨터에서만 연결할 수 있다
+      - "127.0.0.1:${DB_PORT:?.env에 DB_PORT가 없습니다}:3306"
+    volumes:
+      - recycle-mariadb-data:/var/lib/mysql
+      # 처음 켤 때 한 번만 실행된다
+      - ./scripts/db-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      start_period: 60s
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  recycle-mariadb-data:
+    name: recycle-mariadb-data

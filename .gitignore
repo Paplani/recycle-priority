@@ -1,0 +1,13 @@
+# 비밀 정보 (어느 폴더든)
+.env
+.env.*
+!.env.example
+# 개발 도구
+.DS_Store
+.idea/
+__pycache__/
+node_modules/
+.venv/
+.pytest_cache/
+build/
+dist/

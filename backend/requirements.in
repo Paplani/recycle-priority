@@ -1,0 +1,15 @@
+# 직접 쓰는 것만 적는다. 정확한 버전은 requirements.txt.
+# 바꾸면: uv pip compile --python 3.12 --no-header requirements.in -o requirements.txt
+fastapi
+pydantic>=2,<3
+pydantic-settings
+sqlalchemy>=2,<3
+pymysql
+alembic
+pwdlib[argon2]
+python-multipart
+openpyxl
+uvicorn
+email-validator
+httpx
+pytest
